@@ -150,7 +150,7 @@ export default function Dashboard() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <h1 className="page-title">🛡️ Rakshak AI Dashboard</h1>
-            <p className="page-subtitle">Real-time fraud intelligence & scam prevention overview</p>
+            <p className="page-subtitle">Sample dashboard · simulated incidents and trends</p>
           </div>
           <div style={{
             display: 'flex', alignItems: 'center', gap: 8,
@@ -253,7 +253,7 @@ export default function Dashboard() {
         {/* Alert Feed */}
         <div className="card" style={{ maxHeight: 420, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
           <div className="section-header">
-            <span className="section-title">🔔 Live Alert Feed</span>
+            <span className="section-title">🔔 Example alerts</span>
             <div className="pulse-dot"></div>
           </div>
           <div style={{ flex: 1, overflowY: 'auto', paddingRight: 4 }}>
@@ -275,7 +275,7 @@ export default function Dashboard() {
 
       {/* AI Safety Tips */}
       <div className="card mt-24" style={{ background: 'linear-gradient(135deg, rgba(0,198,255,0.05), rgba(0,255,136,0.04))' }}>
-        <div className="section-title mb-16">🤖 AI Safety Recommendations Today</div>
+        <div className="section-title mb-16">🤖 Demo checklist</div>
         <div className="three-col">
           {[
             { icon: '📵', tip: 'No government agency (CBI, NCB, RBI, TRAI) ever conducts arrests over phone or video calls. Hang up immediately if threatened.' },

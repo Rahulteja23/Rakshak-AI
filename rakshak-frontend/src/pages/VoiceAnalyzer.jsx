@@ -9,10 +9,11 @@ export default function VoiceAnalyzer() {
   const [transcript, setTranscript] = useState('');
   const [audioFile, setAudioFile] = useState(null);
   const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const onDrop = useCallback(files => {
-    if (files[0]) setAudioFile(files[0]);
+    if (files[0]) { setAudioFile(files[0]); setResult(null); setError(''); }
   }, []);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -20,7 +21,7 @@ export default function VoiceAnalyzer() {
   });
 
   const handleAnalyze = async () => {
-    setLoading(true); setResult(null);
+    setError(''); setLoading(true); setResult(null);
     try {
       let data;
       if (mode === 'text') {
@@ -31,7 +32,7 @@ export default function VoiceAnalyzer() {
       }
       setResult(data);
     } catch (e) {
-      alert('Analysis failed. Is the backend running?');
+      setError(typeof e.response?.data?.detail === 'string' ? e.response.data.detail : 'Analysis failed. Check the local backend.');
     } finally {
       setLoading(false);
     }
@@ -40,7 +41,7 @@ export default function VoiceAnalyzer() {
   const loadDemo = async () => {
     try {
       const d = await fetchDemoTranscript();
-      setTranscript(d.transcript);
+      setError(''); setResult(null); setTranscript(d.transcript);
       setMode('text');
     } catch {}
   };
@@ -54,10 +55,11 @@ export default function VoiceAnalyzer() {
 
       {/* Mode Toggle */}
       <div className="chip-group mb-16">
-        <button className={`chip ${mode === 'text' ? 'active' : ''}`} onClick={() => setMode('text')}>📝 Text Transcript</button>
-        <button className={`chip ${mode === 'audio' ? 'active' : ''}`} onClick={() => setMode('audio')}>🎵 Audio Upload (MP3/WAV)</button>
+        <button className={`chip ${mode === 'text' ? 'active' : ''}`} onClick={() => { setMode('text'); setError(''); setResult(null); }}>📝 Text Transcript</button>
+        <button className={`chip ${mode === 'audio' ? 'active' : ''}`} onClick={() => { setMode('audio'); setError(''); setResult(null); }}>🎵 Audio Upload (MP3/WAV)</button>
       </div>
 
+      {error && <p className="card mb-16" role="alert">{error}</p>}
       <div className="two-col">
         <div>
           {/* Digital Arrest Info */}
@@ -100,7 +102,7 @@ export default function VoiceAnalyzer() {
                       </div>
                       <div style={{ fontSize: '0.75rem', color: 'rgba(240,244,255,0.3)' }}>MP3, WAV, OGG, M4A, FLAC supported</div>
                       <div style={{ marginTop: 8, fontSize: '0.75rem', color: 'rgba(255,153,51,0.7)' }}>
-                        ⚠️ Whisper STT required for real transcription; demo transcript used otherwise
+                        ⚠️ Audio requires Whisper. You can also paste a transcript.
                       </div>
                     </div>
                   )}
@@ -136,7 +138,7 @@ export default function VoiceAnalyzer() {
               {/* Confidence Score */}
               <div className="card mb-16" style={{ textAlign: 'center', border: `1px solid ${riskColor}44` }}>
                 <div style={{ fontSize: '0.72rem', color: 'rgba(240,244,255,0.4)', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 10 }}>
-                  DIGITAL ARREST CONFIDENCE
+                  TRANSCRIPT RULE SCORE
                 </div>
                 <div className={`risk-score-big score-${result.alert_level.toLowerCase()}`} style={{ marginBottom: 12 }}>
                   {Math.round(result.confidence * 100)}

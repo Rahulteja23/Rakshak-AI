@@ -72,9 +72,9 @@ class CurrencyFeature(BaseModel):
 
 
 class CurrencyAnalysisResponse(BaseModel):
-    is_genuine: bool
-    confidence: float
-    denomination: Optional[str]
+    is_genuine: bool = Field(description="Legacy image rule flag. Authenticity is unknown.")
+    confidence: float = Field(description="Uncalibrated score from fixed thresholds.")
+    denomination: Optional[str] = Field(description="Experimental aspect ratio guess.")
     suspicious_features: List[CurrencyFeature]
     verdict: str
     analysis_id: str

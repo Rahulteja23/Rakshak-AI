@@ -123,7 +123,7 @@ def _build_voice_recommendation(alert_level: RiskLevel, confidence: float) -> st
     return "✅ No major threat patterns detected. Remain cautious with unsolicited calls."
 
 
-# ─── Mock STT (when audio is uploaded) ───────────────────────────────────────
+# ─── Explicit demo transcript ───────────────────────────────────────
 
 MOCK_DIGITAL_ARREST_TRANSCRIPT = (
     "Hello, I am Inspector Rajesh Kumar calling from CBI headquarters. "
@@ -136,23 +136,29 @@ MOCK_DIGITAL_ARREST_TRANSCRIPT = (
 
 
 def transcribe_audio(audio_bytes: bytes, filename: str) -> str:
-    """
-    Attempt real Whisper transcription; fall back to demo transcript.
-    In production: integrate with whisper.transcribe() or Google STT API.
-    """
+    """Transcribe the uploaded recording. Examples belong to the demo route."""
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    if not audio_bytes:
+        raise ValueError("Empty audio")
     try:
         import whisper
-        import tempfile, os
-        with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(filename)[1]) as f:
-            f.write(audio_bytes)
-            tmp_path = f.name
         model = whisper.load_model("tiny")
-        result = model.transcribe(tmp_path)
-        os.unlink(tmp_path)
-        return result.get("text", MOCK_DIGITAL_ARREST_TRANSCRIPT)
-    except Exception:
-        # Whisper not installed or model not available — return demo transcript
-        return MOCK_DIGITAL_ARREST_TRANSCRIPT
+    except Exception as exc:
+        raise RuntimeError("Transcription unavailable") from exc
+
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / ("recording" + Path(filename).suffix)
+        path.write_bytes(audio_bytes)
+        try:
+            result = model.transcribe(str(path))
+        except Exception as exc:
+            raise ValueError("Could not transcribe recording") from exc
+    text = result.get("text") if isinstance(result, dict) else None
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("Empty transcript")
+    return text.strip()
 
 
 def analyze_voice(text: str) -> Dict:

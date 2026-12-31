@@ -1,6 +1,6 @@
 """
 Rakshak AI – Scam Detection Agent
-Uses NLP pattern matching + rule-based scoring + optional Gemini LLM
+Uses local pattern matching and rule-based scoring
 to analyze suspicious messages, SMS, emails, and call transcripts.
 """
 import re

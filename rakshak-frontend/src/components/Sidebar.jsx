@@ -43,7 +43,7 @@ export default function Sidebar() {
             </div>
           </div>
         </div>
-        {/* Live status */}
+        {/* Demo status */}
         <div style={{
           display: 'flex', alignItems: 'center', gap: 8,
           marginTop: 12, padding: '6px 10px',
@@ -59,7 +59,7 @@ export default function Sidebar() {
             flexShrink: 0,
           }}></span>
           <span style={{ fontSize: '0.75rem', color: '#00FF88', fontWeight: 600 }}>
-            AI Systems Active
+            Local prototype
           </span>
         </div>
       </div>
@@ -98,7 +98,7 @@ export default function Sidebar() {
         borderTop: '1px solid rgba(255,255,255,0.06)',
         fontSize: '0.72rem', color: 'rgba(240,244,255,0.3)',
       }}>
-        <div style={{ marginBottom: 4 }}>🔒 Encrypted · Secure · Private</div>
+        <div style={{ marginBottom: 4 }}>Use synthetic inputs only</div>
         <div>Helpline: <span style={{ color: '#FF9933', fontWeight: 700 }}>1930</span></div>
         <div style={{ marginTop: 4 }}>cybercrime.gov.in</div>
       </div>

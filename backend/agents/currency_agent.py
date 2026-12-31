@@ -123,13 +123,13 @@ def _check_security_thread(gray: "np.ndarray") -> Dict:
         return {
             "feature": "Security Thread",
             "status": "PASS",
-            "description": "Vertical security thread detected in expected position"
+            "description": "Dark vertical columns found in the sampled region"
         }
     else:
         return {
             "feature": "Security Thread",
             "status": "FAIL",
-            "description": "No security thread detected — strong indicator of counterfeit"
+            "description": "Too few dark columns in the sampled region"
         }
 
 
@@ -150,7 +150,7 @@ def _check_watermark(gray: "np.ndarray") -> Dict:
         return {
             "feature": "Watermark",
             "status": "FAIL",
-            "description": "Watermark region too uniform — likely missing or poorly reproduced"
+            "description": "Low variance in the sampled region"
         }
     else:
         return {
@@ -190,7 +190,7 @@ def _check_sharpness(gray: "np.ndarray") -> Dict:
         return {
             "feature": "Print Sharpness",
             "status": "PASS",
-            "description": f"High print sharpness ({sharpness:.1f}) — consistent with genuine intaglio printing"
+            "description": f"High print sharpness ({sharpness:.1f})"
         }
     elif sharpness > 80:
         return {
@@ -202,7 +202,7 @@ def _check_sharpness(gray: "np.ndarray") -> Dict:
         return {
             "feature": "Print Sharpness",
             "status": "FAIL",
-            "description": f"Low sharpness ({sharpness:.1f}) — likely photocopied or scanned fake note"
+            "description": f"Low sharpness ({sharpness:.1f})"
         }
 
 
@@ -217,69 +217,49 @@ def _detect_denomination(img: "np.ndarray") -> str:
 
 
 def _compute_verdict(features: List[Dict]) -> Tuple[bool, float, str]:
-    """Compute final genuineness verdict from feature checks."""
+    """Summarize visual thresholds while keeping the legacy API field names."""
     fail_count = sum(1 for f in features if f["status"] == "FAIL")
     warn_count = sum(1 for f in features if f["status"] == "WARN")
     pass_count = sum(1 for f in features if f["status"] == "PASS")
 
     total = len(features)
     if total == 0:
-        return True, 0.5, "Unable to analyze — insufficient image quality"
+        raise ValueError("No image measurements")
 
     if fail_count >= 2:
         confidence = 0.55 + (fail_count * 0.10) + (warn_count * 0.03)
         confidence = min(confidence, 0.97)
         return False, round(confidence, 2), (
-            f"COUNTERFEIT DETECTED: {fail_count} critical security features missing. "
-            f"This note shows strong indicators of being fake."
+            f"{fail_count} image checks fell outside the demo thresholds. "
+            "Authenticity is undetermined."
         )
     elif fail_count == 1 or warn_count >= 3:
         confidence = 0.62 + (warn_count * 0.05)
         return False, round(min(confidence, 0.85), 2), (
-            "SUSPICIOUS: One or more security features failed verification. "
-            "Recommend physical inspection by a bank official."
+            "Some image checks need review. Authenticity is undetermined."
         )
     else:
         confidence = 0.70 + (pass_count * 0.04)
         return True, round(min(confidence, 0.95), 2), (
-            f"LIKELY GENUINE: {pass_count}/{total} security features passed. "
-            "No major counterfeiting indicators detected."
+            f"{pass_count}/{total} image checks passed. Authenticity is undetermined."
         )
-
-
-def _mock_analysis(denomination: str = "500") -> Dict:
-    """Fallback analysis when OpenCV is not available."""
-    import random
-    features = [
-        {"feature": "Edge Clarity", "status": "PASS", "description": "Border definition is good"},
-        {"feature": "Color Accuracy", "status": "PASS", "description": f"Color matches ₹{denomination}"},
-        {"feature": "Security Thread", "status": "WARN", "description": "Security thread faint — inspect physically"},
-        {"feature": "Watermark", "status": "PASS", "description": "Watermark region detected"},
-        {"feature": "Serial Number Region", "status": "PASS", "description": "Serial number region valid"},
-        {"feature": "Print Sharpness", "status": "PASS", "description": "Print sharpness acceptable"},
-    ]
-    return {
-        "is_genuine": True,
-        "confidence": 0.78,
-        "denomination": f"₹{denomination}",
-        "suspicious_features": features,
-        "verdict": "LIKELY GENUINE: No major counterfeiting indicators detected. (Demo mode — OpenCV analysis simulated)",
-        "analysis_id": str(uuid.uuid4()),
-    }
 
 
 def analyze_currency(image_bytes: bytes, filename: str = "note.jpg") -> Dict:
     """
-    Main entry point for currency image analysis.
+    Measure visual patterns in a decodable image. Authenticity remains unknown.
     Returns full analysis dict matching CurrencyAnalysisResponse schema.
     """
+    if not image_bytes:
+        raise ValueError("Empty image")
     if not CV_AVAILABLE:
-        return _mock_analysis()
-
+        raise RuntimeError("Image analysis unavailable")
     try:
         img, gray, edges = _preprocess_image(image_bytes)
-    except Exception as e:
-        return _mock_analysis()
+    except cv2.error as exc:
+        raise ValueError("Could not decode image") from exc
+    if min(gray.shape) < 16:
+        raise ValueError("Image too small to sample the feature regions")
 
     denomination = _detect_denomination(img)
 

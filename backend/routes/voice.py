@@ -1,4 +1,5 @@
 """Rakshak AI – Voice Scam Detection Routes"""
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from models.schemas import VoiceAnalysisResponse
 from agents.voice_agent import analyze_voice, transcribe_audio
@@ -30,11 +31,12 @@ async def analyze_voice_audio(file: UploadFile = File(...)):
 
     try:
         audio_bytes = await file.read()
-        transcript = transcribe_audio(audio_bytes, file.filename)
-        result = analyze_voice(transcript)
-        return VoiceAnalysisResponse(**result)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        transcript = await run_in_threadpool(transcribe_audio, audio_bytes, file.filename)
+    except ValueError as exc:
+        raise HTTPException(422, "No usable transcript. Try another file or paste text.") from exc
+    except RuntimeError as exc:
+        raise HTTPException(503, "Transcription unavailable. Paste a transcript instead.") from exc
+    return VoiceAnalysisResponse(**analyze_voice(transcript))
 
 
 @router.get("/demo-transcript")

@@ -12,11 +12,12 @@ export default function CurrencyScanner() {
   const [imageFile, setImageFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const onDrop = useCallback(files => {
     if (files[0]) {
-      setImageFile(files[0]);
+      setError(''); setImageFile(files[0]);
       setPreview(URL.createObjectURL(files[0]));
       setResult(null);
     }
@@ -28,12 +29,12 @@ export default function CurrencyScanner() {
 
   const handleScan = async () => {
     if (!imageFile) return;
-    setLoading(true); setResult(null);
+    setError(''); setLoading(true); setResult(null);
     try {
       const data = await scanCurrency(imageFile);
       setResult(data);
     } catch (e) {
-      alert('Scan failed. Is the backend running?');
+      setError(typeof e.response?.data?.detail === 'string' ? e.response.data.detail : 'Scan failed. Check the local backend.');
     } finally {
       setLoading(false);
     }
@@ -46,11 +47,11 @@ export default function CurrencyScanner() {
   return (
     <div className="animate-fade">
       <h1 className="page-title">💵 Currency Scanner</h1>
-      <p className="page-subtitle">Upload a currency note image to detect counterfeiting using Computer Vision</p>
+      <p className="page-subtitle">Explore six OpenCV measurements. This demo cannot authenticate currency.</p>
 
       {/* How it works */}
       <div className="card mb-24" style={{ background: 'rgba(0,198,255,0.04)', border: '1px solid rgba(0,198,255,0.15)' }}>
-        <div style={{ fontWeight: 700, color: '#00C6FF', marginBottom: 10 }}>🔬 How AI Currency Analysis Works</div>
+        <div style={{ fontWeight: 700, color: '#00C6FF', marginBottom: 10 }}>🔬 How the image checks work</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
           {[
             { icon: '👁️', title: 'Edge Detection', desc: 'OpenCV Canny filter checks border definition sharpness' },
@@ -69,6 +70,7 @@ export default function CurrencyScanner() {
         </div>
       </div>
 
+      {error && <p className="card mb-16" role="alert">{error}</p>}
       <div className="two-col">
         {/* Upload Side */}
         <div>
@@ -107,7 +109,7 @@ export default function CurrencyScanner() {
               onClick={handleScan}
               disabled={loading || !imageFile}
             >
-              {loading ? <><div className="spinner"></div> Scanning...</> : '🔬 Scan for Counterfeiting'}
+              {loading ? <><div className="spinner"></div> Scanning...</> : '🔬 Run image checks'}
             </button>
           </div>
 
@@ -117,7 +119,7 @@ export default function CurrencyScanner() {
             {[
               'Use a flat, well-lit surface — avoid glare',
               'Capture the entire note, front side preferred',
-              'Minimum 800×400 pixel resolution',
+              'For a clearer view try an 800×400 image',
               'Avoid folded or crumpled notes for first scan',
             ].map((tip, i) => (
               <div key={i} style={{ fontSize: '0.82rem', color: 'rgba(240,244,255,0.55)', marginBottom: 6, display: 'flex', gap: 8 }}>
@@ -152,13 +154,10 @@ export default function CurrencyScanner() {
                   fontFamily: 'Rajdhani, sans-serif', fontWeight: 900, fontSize: '1.8rem',
                   color: result.is_genuine ? '#00FF88' : '#FF3B5C', marginBottom: 8,
                 }}>
-                  {result.is_genuine ? 'LIKELY GENUINE' : 'COUNTERFEIT DETECTED'}
+                  {result.is_genuine ? 'WITHIN RULE THRESHOLD' : 'REVIEW IMAGE CHECKS'}
                 </div>
                 <div style={{ fontSize: '0.85rem', color: 'rgba(240,244,255,0.5)', marginBottom: 12 }}>
-                  Confidence: <strong style={{ color: result.is_genuine ? '#00FF88' : '#FF3B5C' }}>
-                    {Math.round(result.confidence * 100)}%
-                  </strong>
-                  {result.denomination && <> · Denomination: <strong style={{ color: '#FF9933' }}>{result.denomination}</strong></>}
+                  Image quality and lighting affect these measurements.
                 </div>
                 {/* Mini bar */}
                 <div style={{ display: 'flex', gap: 12, justifyContent: 'center', fontSize: '0.82rem' }}>
@@ -170,7 +169,7 @@ export default function CurrencyScanner() {
 
               {/* Feature Checks */}
               <div className="card mb-16">
-                <div className="section-title mb-12" style={{ fontSize: '0.95rem' }}>🔬 Security Feature Analysis</div>
+                <div className="section-title mb-12" style={{ fontSize: '0.95rem' }}>🔬 Image measurements</div>
                 {result.suspicious_features?.map((f, i) => {
                   const style = STATUS_STYLES[f.status] || STATUS_STYLES.WARN;
                   return (
@@ -193,11 +192,7 @@ export default function CurrencyScanner() {
               {/* Verdict text */}
               <div className={`recommendation ${result.is_genuine ? 'LOW' : 'CRITICAL'}`} style={{ borderRadius: 12 }}>
                 {result.verdict}
-                {!result.is_genuine && (
-                  <div style={{ marginTop: 10, fontWeight: 700 }}>
-                    🏦 Report fake currency to your nearest bank or police station. Helpline: 1930
-                  </div>
-                )}
+
               </div>
             </div>
           )}
@@ -208,7 +203,7 @@ export default function CurrencyScanner() {
               <div style={{ fontFamily: 'Rajdhani, sans-serif', fontSize: '1.2rem', fontWeight: 700, color: 'rgba(240,244,255,0.6)', marginBottom: 8 }}>
                 Upload a Currency Note
               </div>
-              <div className="empty-state-text">AI will perform 6 computer vision checks on the image</div>
+              <div className="empty-state-text">The demo measures six image features</div>
             </div>
           )}
         </div>
