@@ -1,29 +1,33 @@
-# 🛡️ Rakshak AI — Digital Safety Intelligence System
+# Rakshak AI
 
-> **AI-powered platform to detect, prevent and report scams, digital arrest fraud, fake currency, and fraud networks across India.**
+A student prototype for exploring scam indicators in messages, call transcripts, images and example networks. The dashboard uses demo data. Outputs are experimental signals for manual review. They cannot establish fraud or authenticate currency.
 
----
+## Local setup
 
-## 🚀 Quick Start
+Use two terminals in the repository root. For the pinned backend dependencies, start with Python 3.11. The frontend build was tested with Node.js 24. Dependency files and the npm lockfile are tracked. Local packages and bytecode are generated during installation.
 
-### 1. Start the Backend (FastAPI)
+### Backend
 
-```powershell
-cd "New folder (2)\rakshak-ai\backend"
-pip install -r requirements.txt
-python main.py
-# ✅ Backend running at http://localhost:8000
-# 📖 API Docs at http://localhost:8000/docs
+Use a fresh Python environment. No model key is needed to start with the local rules.
+
+```bash
+cd backend
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-### 2. Start the Frontend (React + Vite)
+Check [service health](http://127.0.0.1:8000/health) and [API documentation](http://127.0.0.1:8000/docs). Use synthetic inputs with this demo.
 
-```powershell
+### Frontend
+
+```bash
 cd rakshak-frontend
-npm install
+npm ci
+npm run build
 npm run dev
-# ✅ Frontend running at http://localhost:5173
 ```
+
+Open the local URL Vite prints, normally [localhost:5173](http://localhost:5173). The client targets port 8000. The production build goes into the ignored `dist/` directory.
 
 ---
 
